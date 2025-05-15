@@ -13,8 +13,7 @@ LDFLAGS:=-m elf_i386 -T link.ld
 O:=o
 
 OBJ=\
-	vbr.$(O) \
-	main.$(O)
+	vbr.$(O)
 
 BIN=gijinka.img
 
@@ -26,7 +25,7 @@ all: $(BIN)
 .c.o:
 	$(CC) $(CFLAGS) -c -o $*.o $<
 
-$(BIN): $(OBJ)
+$(BIN): $(OBJ) link.ld
 	$(LD) $(LDFLAGS) -o $(BIN) $(OBJ)
 
 clean:
