@@ -24,6 +24,7 @@ SECTIONS
         *(.text .text.*)
     }
 
-    image_size     = . - image_start;
-    size_in_blocks = (image_size + 511)/ 512;
+    image_size      = . - image_start;
+    size_in_sectors = (image_size + 511)/ 512;
+    sectors_to_load = size_in_sectors - 1;
 }

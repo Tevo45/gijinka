@@ -15,7 +15,9 @@ load:
     mov sp, load
 
     mov bx, load_base
-    call load_all
+    mov ax, sectors_to_load
+    call set_up_drive_parameters
+    call load_bootstrap
     jc lose
 
     jmp boot
@@ -30,16 +32,79 @@ halt:
     jmp halt
 
 
-load_all:
-    ; TODO
-    mov al, 1
+    ; configure drive parameters as appropriate for calling
+    ; load_bootstrap
+    ; wants: dl = drive number
+    ; clobbers: cx, dh
+set_up_drive_parameters:
+    ; TODO if loading from a hard drive, adjust starting CHS based on
+    ; MBR partition location
     mov ch, 0
     mov cl, 2
     mov dh, 0
-    ; mov bx, load_base
-    mov ah, 0x2
-    int 0x13
+    ret
 
+
+    ; read a sector into memory, retrying multiple times if needed.
+    ; wants:
+    ;   al = sector count
+    ;   ch = cylinder offset
+    ;   cl = sector offset
+    ;   dh = head offset
+    ;   dl = drive number
+    ; clobbers: ax, si, bp
+    ; flags: carry on error
+load_sector:
+    mov si, 3                   ; retries
+    mov ah, 0x2
+    mov bp, ax
+.try:
+    int 0x13
+    jnc .end
+    dec si                      ; dec doesn't affect cf
+    jz .end
+    mov ah, 0
+    int 0x13                    ; reset drive before retrying
+    mov ax, bp
+    jmp .try
+.end:
+    ret
+
+
+    ; load the bootstrap code into memory
+    ; wants:
+    ;   ax = sector count
+    ;   bx = target address
+    ;   dl = drive number
+    ;   ch = initial cylinder offset
+    ;   cl = initial sector offset
+    ;   dh = initial head offset
+    ; clobbers: ax, bx, cx, si, di, bp, dh
+load_bootstrap:
+    ; mov al, 1
+    ; call load_sector
+    ; ret
+    ; TODO take into account initial sector offset
+    div byte [sectors]
+    movzx di, al
+    shr ax, 8
+    dec di
+.loop:
+    mov al, [sectors]
+.call:
+    push al
+    call load_sector
+    jc .end
+
+    ; TODO increment target addr., sector, cylinder, head as needed
+    ; pop al
+    ; add cl, al
+    ; shl ax, 9
+    ; add bx, ax                  ; what it this overflows the segment?
+
+    dec di
+    jc .loop
+.end:
     ret
 
 
@@ -120,7 +185,7 @@ heads: db 2
 sectors: db 18
 
 extern load_base
-extern size_in_blocks
+extern sectors_to_load
 
 crlf: db 0xa, 0xd, 0
 error: db "Eh?", 0
