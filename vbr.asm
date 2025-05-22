@@ -81,33 +81,33 @@ load_sector:
     ;   dh = initial head offset
     ; clobbers: ax, bx, cx, si, di, bp, dh
 load_bootstrap:
-    ; mov al, 1
-    ; call load_sector
-    ; ret
-    ; TODO take into account initial sector offset
-    div byte [sectors]
-    movzx di, al
-    shr ax, 8
-    dec di
-.loop:
-    mov al, [sectors]
-.call:
-    push al
     call load_sector
-    jc .end
-
-    ; TODO increment target addr., sector, cylinder, head as needed
-    ; pop al
-    ; add cl, al
-    ; shl ax, 9
-    ; add bx, ax                  ; what it this overflows the segment?
-
-    dec di
-    jc .loop
-.end:
     ret
+    ; TODO load in batches
+;     ; TODO take into account initial sector offset
+;     div byte [sectors]
+;     movzx di, al
+;     shr ax, 8
+;     dec di
+; .loop:
+;     mov al, [sectors]
+; .call:
+;     ; push ax
+;     call load_sector
+;     jc .end
 
+;     ; TODO increment target addr., sector, cylinder, head as needed
+;     ; pop ax
+;     ; add cl, al
+;     ; shl ax, 9
+;     ; add bx, ax                  ; what it this overflows the segment?
 
+;     dec di
+;     jc .loop
+; .end:
+;     ret
+
+
     ; print an ASCII character
     ; wants: al = character to print
     ; clobbers: ah
@@ -177,7 +177,7 @@ putw:
     call putb
     ret
 
-
+
     ; assume a 1.44MB floppy disk
     ; TODO attempt to get drive geometry from int 0x13/ah=0x8 instead
 cylinders: db 80
@@ -187,33 +187,7 @@ sectors: db 18
 extern load_base
 extern sectors_to_load
 
+extern boot
+
 crlf: db 0xa, 0xd, 0
 error: db "Eh?", 0
-
-
-section .text.boot
-boot:
-    mov si, hello
-    call putln
-    call halt
-
-hello:
-    db "Hello from the second-stage bootloader!", 0
-
-; global hello
-; hello:
-;     mov ah, 0x0e
-;     mov si, message
-
-; .loop:
-;     lodsb
-;     cmp al, 0
-;     je .end
-;     int 0x10
-;     jmp .loop
-
-; .end:
-;     ret
-
-; message:
-;     db "Hello, BIOS!", 0x0d, 0x0a, 0

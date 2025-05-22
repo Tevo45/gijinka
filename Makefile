@@ -13,7 +13,8 @@ LDFLAGS:=-m elf_i386 -T link.ld
 O:=o
 
 OBJ=\
-	vbr.$(O)
+	vbr.$(O) \
+	boot.$(O)
 
 BIN=gijinka.img
 
