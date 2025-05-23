@@ -14,40 +14,27 @@ boot:
     or eax, CR0_PROTECTED_MODE
     mov cr0, eax
 
-    jmp 0x8:pmode_boot
+    jmp gdt.kcode:pmode
 
 
 bits 32
 
-pmode_boot:
-    mov ax, 0x10
+pmode:
+    mov ax, gdt.kdata
     mov ss, ax
     mov ds, ax
     mov es, ax
 
     hlt
-    jmp boot
+    jmp pmode
 
 
+%include "descriptor.inc"
+
 gdt:
     times 8 db 0
-
-    ; flat 4gb code, ring 0
-    dw 0xffff                   ; limit 15..0
-    dw 0                        ; base 15..0
-    db 0                        ; base 23..16
-    db 0b10011010               ; present, ring 0, code segment, readable
-    db 0b10001111               ; limit 19..16, 4kb granularity
-    db 0                        ; base 31..24
-
-    ; flat 4gb data, ring 0
-    dw 0xffff                   ; limit 15..0
-    dw 0                        ; base 15..0
-    db 0                        ; base 23..16
-    db 0b10010010               ; present, ring 0, data segment, writable
-    db 0b10001111               ; limit 19..16, 4kb granularity
-    db 0                        ; base 31..24
-
+    GDTENTRY .kcode, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_CODE | DX_READABLE
+    GDTENTRY .kdata, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_DATA | DD_WRITABLE
 gdtr:
     dw (gdtr - gdt) - 1
     dd gdt
