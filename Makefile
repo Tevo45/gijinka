@@ -21,7 +21,7 @@ BIN=gijinka.img
 all: $(BIN)
 
 .asm.o:
-	$(NASM) $(NASMFLAGS) -o $*.o $<
+	$(NASM) $(NASMFLAGS) -o $*.o -l $*.listing $<
 
 .c.o:
 	$(CC) $(CFLAGS) -c -o $*.o $<
@@ -30,7 +30,7 @@ $(BIN): $(OBJ) link.ld
 	$(LD) $(LDFLAGS) -o $(BIN) $(OBJ)
 
 clean:
-	rm -f $(OBJ) $(BIN)
+	rm -f $(OBJ) $(BIN) *.listing
 
 qemu: $(BIN)
 	$(QEMU) -fda $(BIN) $(QEMUFLAGS)
