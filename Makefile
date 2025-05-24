@@ -1,5 +1,5 @@
 NASM:=nasm
-NASMFLAGS:=-f elf
+NASMFLAGS:=
 
 QEMU:=qemu-system-i386
 QEMUFLAGS:=
@@ -10,30 +10,39 @@ CFLAGS:=-ffreestanding --target=i386-none -m16
 LD:=ld
 LDFLAGS:=-m elf_i386 -T link.ld
 
+OBJCOPY:=objcopy
+
 O:=o
 
 OBJ=\
 	vbr.$(O) \
-	boot.$(O)
+	boot.$(O) \
+	descriptor.$(O) \
+	kernel.$(O)
 
-BIN=gijinka.img
+NAME=gijinka
+BIN=$(NAME).img
+ELF=$(NAME).elf
 
 all: $(BIN)
 
 .asm.o:
-	$(NASM) $(NASMFLAGS) -o $*.o -l $*.listing $<
+	$(NASM) $(NASMFLAGS) -f elf -o $*.o -l $*.listing $<
 
 .c.o:
 	$(CC) $(CFLAGS) -c -o $*.o $<
 
-$(BIN): $(OBJ) link.ld
-	$(LD) $(LDFLAGS) -o $(BIN) $(OBJ)
+.elf.img:
+	$(OBJCOPY) -O binary $*.elf $*.img
+
+$(ELF): $(OBJ) link.ld
+	$(LD) $(LDFLAGS) -o $*.elf $(OBJ)
 
 clean:
-	rm -f $(OBJ) $(BIN) *.listing
+	rm -f $(OBJ) $(BIN) $(ELF) *.listing
 
 qemu: $(BIN)
 	$(QEMU) -fda $(BIN) $(QEMUFLAGS)
 
-.SUFFIXES: .asm
+.SUFFIXES: .asm .elf .img
 .PHONY: all clean qemu
