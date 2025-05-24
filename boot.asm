@@ -2,7 +2,19 @@ bits 16
 
 section .text.boot
 
-extern bios.lose
+extern bios$lose
+
+extern descriptor$set_base
+extern descriptor$set_limit
+
+extern kernel$gdt
+extern kernel$gdt.kcode
+extern kernel$gdt.kdata
+extern kernel$gdt.ktask
+extern kernel$gdtr
+extern kernel$ktask
+extern kernel$ktask.size
+extern kernel$main
 
     ; attempt to enable the A20 line
     ; clobbers: ax, cx, si, di, fs, gs
@@ -46,7 +58,7 @@ enable_a20:
     test al, 0b10               ; avoid writing if it's already set
     jnz .no_92
     or al, 0b10
-    and al, 0xfe                ; avoid writing bit 0
+    and al, 0xfe                ; avoid writing bit 0 (fast reset)
     out 0x92, al
 
     mov cx, 32
@@ -59,7 +71,7 @@ enable_a20:
 
     ; not much else to try
     mov si, no_a20
-    jmp bios.lose
+    jmp bios$lose
 .end:
     ret
 
@@ -99,37 +111,26 @@ boot:
 
     call enable_a20
 
-    lgdt [gdtr]
+    lgdt [kernel$gdtr]
 
     mov eax, cr0
     or eax, CR0_PROTECTED_MODE
     mov cr0, eax
 
-    jmp gdt.kcode:pmode
+    jmp kernel$gdt.kcode:pmode
 
 
 bits 32
 
 pmode:
-    mov ax, gdt.kdata
+    mov ax, kernel$gdt.kdata
     mov ss, ax
     mov ds, ax
     mov es, ax
 
     sti
 
-    hlt
-    jmp pmode
 
-
-%include "descriptor.inc"
+    jmp kernel$main
 
-section .data.boot
 
-gdt:
-    times 8 db 0
-    GDTENTRY .kcode, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_CODE | DX_READABLE
-    GDTENTRY .kdata, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_DATA | DD_WRITABLE
-gdtr:
-    dw (gdtr - gdt) - 1
-    dd gdt

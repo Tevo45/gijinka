@@ -30,6 +30,7 @@
 %endmacro
 
 %macro GDTENTRY 4               ; label, base, limit, flags
-    %1: equ $ - gdt
+global %1
+    %1: equ $ - kernel$gdt
     DTENTRY %2, %3, %4
 %endmacro
