@@ -18,18 +18,18 @@ load:
     mov ax, sectors_to_load
     call set_up_drive_parameters
     call load_bootstrap
-    jc lose
-
-    jmp boot
-
-lose:
+    jnc boot
     mov si, error
+
+global bios$lose
+bios$lose:
     call putln
 
 halt:
     cli
+.loop:
     hlt
-    jmp halt
+    jmp .loop
 
 
     ; configure drive parameters as appropriate for calling
