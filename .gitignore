@@ -1,3 +1,4 @@
 *.o
 *.listing
-gijinka.img
+*.img
+*.elf
