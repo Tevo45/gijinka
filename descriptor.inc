@@ -21,9 +21,9 @@
 %define DX_DEFAULT (1<<14)
 
 %macro DTENTRY 3               ; base, limit, flags
-    dw (%1) & 0xffff                                ; limit 15..0
-    dw (%2) & 0xffff                                ; base 15..0
-    db ((%2) >> 16) & 0xff                          ; base 23..16
+    dw (%2) & 0xffff                                ; limit 15..0
+    dw (%1) & 0xffff                                ; base 15..0
+    db ((%1) >> 16) & 0xff                          ; base 23..16
     db (%3) & 0xff                                  ; type, protection, presence
     db (((%3) >> 8) & 0xf0) | (((%2) >> 16) & 0x0f) ; limit 19..16, more flags
     db ((%1) >> 24) & 0xff                          ; base 31..24
