@@ -4,6 +4,7 @@
 
 %define D_DATA   (0b10<<3)
 %define D_CODE   (0b11<<3)
+%define D_TASK   (0b01001)
 %define D_SYSTEM 0
 
 %define D_RING(n) ((0b11&(n))<<6)
@@ -18,7 +19,7 @@
 
 %define D_GRANULAR (1<<15)
 %define DD_BIG     (1<<14)
-%define DX_DEFAULT (1<<14)
+%define DX_32BIT   (1<<14)
 
 %macro DTENTRY 3               ; base, limit, flags
     dw (%2) & 0xffff                                ; limit 15..0
