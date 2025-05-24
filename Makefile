@@ -1,5 +1,5 @@
 NASM:=nasm
-NASMFLAGS:=
+NASMFLAGS:=-gdwarf
 
 QEMU:=qemu-system-i386
 QEMUFLAGS:=
@@ -12,6 +12,10 @@ LD:=ld
 LDFLAGS:=-m elf_i386 -T link.ld
 
 OBJCOPY:=objcopy
+
+GDB:=gdb
+GDBFLAGS:=
+GDBTARGET:=localhost:1234
 
 O:=o
 
@@ -47,6 +51,9 @@ qemu: $(BIN)
 
 qemudebug: $(BIN)
 	$(QEMU) -fda $(BIN) $(QEMUDEBUG) $(QEMUFLAGS)
+
+gdb: $(ELF)
+	$(GDB) $(GDBFLAGS) $(ELF) -ex "target remote $(GDBTARGET)"
 
 .SUFFIXES: .asm .elf .img
 .PHONY: all clean qemu
