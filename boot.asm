@@ -111,19 +111,19 @@ boot:
 
     call enable_a20
 
-    lgdt [kernel$gdtr]
+    lgdt [gdtr]
 
     mov eax, cr0
     or eax, CR0_PROTECTED_MODE
     mov cr0, eax
 
-    jmp kernel$gdt.kcode:pmode
+    jmp gdt.kcode:pmode
 
 
 bits 32
 
 pmode:
-    mov ax, kernel$gdt.kdata
+    mov ax, gdt.kdata
     mov ss, ax
     mov ds, ax
     mov es, ax
@@ -136,3 +136,25 @@ pmode:
     jmp kernel$main
 
 
+
+%include "descriptor.inc"
+
+section .data.boot
+
+gdt:
+    times 8 db 0
+    GDTENTRY .kcode, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_CODE | DX_READABLE | DX_32BIT
+    GDTENTRY .kdata, 0, 0xfffff, D_PRESENT | D_GRANULAR | D_RING(0) | D_DATA | DD_WRITABLE
+
+    ; the address of a label isn't known until link time, so we'll
+    ; have to patch it in at runtime
+    GDTENTRY .ktask, 0, 0, D_GRANULAR | D_RING(0) | D_TASK
+
+gdtr:
+    dw (gdtr - gdt) - 1
+    dd gdt
+
+
+ktask:
+    times 103 db 0
+.size: equ $ - ktask
