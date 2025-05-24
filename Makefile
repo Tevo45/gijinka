@@ -3,6 +3,7 @@ NASMFLAGS:=
 
 QEMU:=qemu-system-i386
 QEMUFLAGS:=
+QEMUDEBUG:=-s -S -d int
 
 CC:=clang
 CFLAGS:=-ffreestanding --target=i386-none -m16
@@ -43,6 +44,9 @@ clean:
 
 qemu: $(BIN)
 	$(QEMU) -fda $(BIN) $(QEMUFLAGS)
+
+qemudebug: $(BIN)
+	$(QEMU) -fda $(BIN) $(QEMUDEBUG) $(QEMUFLAGS)
 
 .SUFFIXES: .asm .elf .img
 .PHONY: all clean qemu
