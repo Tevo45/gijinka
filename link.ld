@@ -14,7 +14,7 @@ MEMORY
 
 SECTIONS
 {
-    .text.vbr :
+    .vbr :
     {
         *(.text.vbr)
         . = ORIGIN(loader) + 510;
@@ -26,29 +26,27 @@ SECTIONS
         *(.*.boot)
     } > loader
 
-    .text :
+    .kernel :
     {
         *(.text .text.*)
-    } > kernel AT> loader
-
-    .data :
-    {
         *(.data .data.*)
     } > kernel AT> loader
 
-    .bss :
+    .heap :
     {
-        heap = .;
+        *(.bss .bss.*)
+        brk = .;
     } > kernel
 
     load_base = LOADADDR(.boot);
-    kernel_base = LOADADDR(.text);
-    virtual_base = ADDR(.text);
 
-    bss_base = ADDR(.bss);
-    bss_length = SIZEOF(.bss);
+    kernel_base = LOADADDR(.kernel);
+    virtual_base = ADDR(.kernel);
 
-    image_size = LOADADDR(.data) + SIZEOF(.data) - LOADADDR(.text.vbr);
+    heap_base = ADDR(.heap);
+    heap_length = SIZEOF(.heap);
+
+    image_size = LOADADDR(.kernel) + SIZEOF(.kernel) - LOADADDR(.vbr);
     size_in_sectors = ALIGN(image_size, 512)/512;
     sectors_to_load = size_in_sectors - 1;
 }
