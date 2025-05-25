@@ -7,13 +7,6 @@ extern bios$lose
 extern descriptor$set_base
 extern descriptor$set_limit
 
-extern kernel$gdt
-extern kernel$gdt.kcode
-extern kernel$gdt.kdata
-extern kernel$gdt.ktask
-extern kernel$gdtr
-extern kernel$ktask
-extern kernel$ktask.size
 extern kernel$main
 
     ; attempt to enable the A20 line
