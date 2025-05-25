@@ -3,7 +3,7 @@ NASMFLAGS:=-gdwarf
 
 QEMU:=qemu-system-i386
 QEMUFLAGS:=
-QEMUDEBUG:=-s -S -d int
+QEMUDEBUG:=-s -S -d int -no-reboot
 
 CC:=clang
 CFLAGS:=-ffreestanding --target=i386-none -m16
