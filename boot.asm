@@ -8,6 +8,15 @@ extern descriptor$set_base
 extern descriptor$set_limit
 
 extern kernel$main
+extern kernel$kernel_base
+extern kernel$page_count
+
+extern phys$zero_base
+extern vmm$zero_length
+
+extern phys$page_directory
+extern phys$page_tables
+extern vmm$page_table_count
 
     ; attempt to enable the A20 line
     ; clobbers: ax, cx, si, di, fs, gs
@@ -123,12 +132,78 @@ pmode:
     mov fs, ax
     mov gs, ax
 
-    sti
+    ; does the 16-bit SP value remain valid here?
 
+    ; we'll have to zero the PD/PT storage anyway; might as well do
+    ; everything now
+    call zero_heap
+
+    call set_up_paging
+
+    mov byte [0xb8000], '?'
 
     jmp kernel$main
 
 
+zero_heap:
+    push edi
+    cld
+
+    mov edi, phys$zero_base
+    mov ecx, vmm$zero_length
+
+    rep stosb
+
+    pop edi
+    ret
+
+%define P_PRESENT    (1<<0)
+%define P_READ_WRITE (1<<1)
+%define P_USER_MODE  (1<<2)
+
+set_up_paging:
+    ; r/w identity map the first megabyte
+    mov eax, phys$page_tables
+    mov ecx, 0
+    or ecx, P_PRESENT | P_READ_WRITE
+.make_identity_map:
+    mov [eax], ecx
+    add eax, 0x4
+    add ecx, 0x1000
+    cmp ecx, 0x400000
+    jl .make_identity_map
+
+    ; map the kernel at kernel$virtual_base
+    mov edx, 0
+    mov ecx, kernel$kernel_base
+    or ecx, P_PRESENT | P_READ_WRITE
+.make_kernel_map:
+    mov [eax+edx*4], ecx
+    add ecx, 0x1000
+    inc edx
+    cmp edx, kernel$page_count
+    jl .make_kernel_map
+
+    ; set up page directory
+    mov edx, 0
+    mov eax, phys$page_directory
+    mov ecx, phys$page_tables
+    or ecx, P_PRESENT
+.make_directory_entry:
+    mov [eax+edx*4], ecx
+    add ecx, 0x1000
+    inc edx
+    cmp edx, vmm$page_table_count
+    jl .make_directory_entry
+
+    ; load the mappings and enable paging
+    mov cr3, eax
+
+    mov eax, cr0
+    or eax, CR0_PAGING
+    mov cr0, eax
+
+    ret
 
 %include "descriptor.inc"
 

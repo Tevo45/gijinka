@@ -14,8 +14,8 @@ load:
     mov ss, bx
     mov sp, load
 
-    mov bx, load_base
-    mov ax, sectors_to_load
+    mov bx, boot$load_base
+    mov ax, boot$sectors_to_load
     call set_up_drive_parameters
     call load_bootstrap
     jnc boot
@@ -184,8 +184,8 @@ cylinders: db 80
 heads: db 2
 sectors: db 18
 
-extern load_base
-extern sectors_to_load
+extern boot$load_base
+extern boot$sectors_to_load
 
 extern boot
 
