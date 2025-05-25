@@ -8,7 +8,7 @@ QEMUDEBUG:=-s -S -d int -no-reboot
 CC:=clang
 CFLAGS:=-ffreestanding --target=i386-none -m16
 
-LD:=ld
+LD:=ld.lld
 LDFLAGS:=-m elf_i386 -T link.ld
 
 OBJCOPY:=objcopy
