@@ -161,48 +161,55 @@ zero_heap:
 %define P_READ_WRITE (1<<1)
 %define P_USER_MODE  (1<<2)
 
-set_up_paging:
-    ; r/w identity map the first megabyte
-    mov eax, phys$page_tables
-    mov ecx, 0
-    or ecx, P_PRESENT | P_READ_WRITE
-.make_identity_map:
-    mov [eax], ecx
-    add eax, 0x4
-    add ecx, 0x1000
-    cmp ecx, 0x400000
-    jl .make_identity_map
-
-    ; map the kernel at kernel$virtual_base
+    ; wants: eax = address to table, ecx = initial entry, edi = count
+    ; returns: eax = next table entry
+fill_page_entries:
     mov edx, 0
-    mov ecx, kernel$kernel_base
-    or ecx, P_PRESENT | P_READ_WRITE
-.make_kernel_map:
+.loop:
     mov [eax+edx*4], ecx
     add ecx, 0x1000
     inc edx
-    cmp edx, kernel$page_count
-    jl .make_kernel_map
+    cmp edx, edi
+    jl .loop
+    lea eax, [eax+edx*4]
+    ret
+
+
+set_up_paging:
+    push ebp
+    push edi
+    mov ebp, esp
+
+    ; r/w identity map the first megabyte
+    mov eax, phys$page_tables
+    mov ecx, P_PRESENT | P_READ_WRITE
+    mov edi, 0x400
+    call fill_page_entries
+
+    ; map the kernel at kernel$virtual_base
+    mov ecx, kernel$kernel_base
+    or ecx, P_PRESENT | P_READ_WRITE
+    mov edi, kernel$page_count
+    call fill_page_entries
 
     ; set up page directory
-    mov edx, 0
     mov eax, phys$page_directory
     mov ecx, phys$page_tables
     or ecx, P_PRESENT
-.make_directory_entry:
-    mov [eax+edx*4], ecx
-    add ecx, 0x1000
-    inc edx
-    cmp edx, vmm$page_table_count
-    jl .make_directory_entry
+    mov edi, vmm$page_table_count
+    call fill_page_entries
 
     ; load the mappings and enable paging
+    mov eax, phys$page_directory
     mov cr3, eax
 
     mov eax, cr0
     or eax, CR0_PAGING
     mov cr0, eax
 
+    mov esp, ebp
+    pop edi
+    pop ebp
     ret
 
 %include "descriptor.inc"
